@@ -1,5 +1,24 @@
 # Changelog
 
+## [1.4.0](https://github.com/Anras573/AIchemist-UI/compare/v1.3.0...v1.4.0) (2026-12-23)
+
+
+### Features
+
+* **settings:** let users show or hide right-panel tabs ([#300](https://github.com/Anras573/AIchemist-UI/issues/300)) ([d117b6c](https://github.com/Anras573/AIchemist-UI/commit/d117b6c5ed80c972e39a87c76ecb224f26013155))
+
+
+### Bug Fixes
+
+* **deps:** bump the agent-sdks group across 1 directory with 7 updates ([#299](https://github.com/Anras573/AIchemist-UI/issues/299)) ([231dc08](https://github.com/Anras573/AIchemist-UI/commit/231dc0871e8b62cd9a455dd1801dbda3b7be17c6))
+
+
+### Performance Improvements
+
+* **agent:** bound Ollama / OpenAI-compatible history replay ([#296](https://github.com/Anras573/AIchemist-UI/issues/296)) ([91542b1](https://github.com/Anras573/AIchemist-UI/commit/91542b19ab92bf851c069d81a7ae98fafe2679d1))
+* remove synchronous child processes from the main process ([#293](https://github.com/Anras573/AIchemist-UI/issues/293)) ([d0d2fa7](https://github.com/Anras573/AIchemist-UI/commit/d0d2fa78e1329c045cbb7aa3d0a458b10b7ccc18))
+* stop streaming deltas re-rendering the whole TimelinePanel ([#295](https://github.com/Anras573/AIchemist-UI/issues/295)) ([1da2895](https://github.com/Anras573/AIchemist-UI/commit/1da2895748ce7b1619be0517a99a7ad186f1f09c))
+
 ## [1.3.0](https://github.com/Anras573/AIchemist-UI/compare/v1.2.0...v1.3.0) (2026-11-08)
 
 
