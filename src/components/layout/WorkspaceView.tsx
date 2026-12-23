@@ -1,4 +1,4 @@
-import { useState, useCallback, useEffect } from "react";
+import { useState, useCallback, useEffect, useMemo } from "react";
 import { useShallow } from "zustand/react/shallow";
 import { useProjectStore } from "@/lib/store/useProjectStore";
 import { useSessionStore } from "@/lib/store/useSessionStore";
@@ -6,8 +6,10 @@ import { useAgentTurn } from "@/lib/hooks/useAgentTurn";
 import { useIpc } from "@/lib/ipc";
 import { SplitPane } from "@/components/layout/SplitPane";
 import { TimelinePanel } from "@/components/session/TimelinePanel";
-import { ContextPanel, type ContextTab } from "@/components/session/ContextPanel";
+import { ContextPanel } from "@/components/session/ContextPanel";
 import { ToolStrip } from "@/components/session/ToolStrip";
+import { useHiddenTabsStore } from "@/lib/store/useHiddenTabsStore";
+import { CONTEXT_TABS, type ContextTab } from "@/lib/contextTabs";
 import type { Provider } from "@/types";
 
 export function WorkspaceView() {
@@ -31,24 +33,45 @@ export function WorkspaceView() {
   const { sendMessage } = useAgentTurn();
 
   // null = panel closed; a tab value = panel open on that tab
-  const [activeTab, setActiveTab] = useState<ContextTab | null>("changes");
+  const [selectedTab, setSelectedTab] = useState<ContextTab | null>("changes");
   const [showGitHubTab, setShowGitHubTab] = useState(false);
+  const hiddenTabs = useHiddenTabsStore((s) => s.hiddenTabs);
+  const visibleTabs = useMemo(
+    () =>
+      CONTEXT_TABS.map((tab) => tab.id).filter(
+        (id) => !hiddenTabs.includes(id) && (id !== "github" || showGitHubTab)
+      ),
+    [hiddenTabs, showGitHubTab]
+  );
+  // An open tab that's no longer available falls back to the first visible one
+  // (or closes the panel when every tab is hidden). Derived during render so the
+  // hidden tab never paints; the effect below then syncs the selection.
+  const activeTab =
+    selectedTab === null || visibleTabs.includes(selectedTab)
+      ? selectedTab
+      : (visibleTabs[0] ?? null);
+  useEffect(() => {
+    setSelectedTab(activeTab);
+  }, [activeTab]);
 
   const handleToolSelect = useCallback((tab: ContextTab) => {
-    setActiveTab((current) => (current === tab ? null : tab));
+    setSelectedTab((current) => (current === tab ? null : tab));
   }, []);
 
+  // Agent-driven switches never reveal a tab the user turned off. Reads the store
+  // directly so this stays referentially stable — ContextPanel's effect depends on it.
   const handleAutoSwitch = useCallback((tab: ContextTab) => {
-    setActiveTab(tab);
+    if (useHiddenTabsStore.getState().hiddenTabs.includes(tab)) return;
+    setSelectedTab(tab);
   }, []);
 
   // Consume store-level tab switch requests (e.g. from file change events)
   useEffect(() => {
     if (tabSwitchRequest) {
-      setActiveTab(tabSwitchRequest as ContextTab);
+      handleAutoSwitch(tabSwitchRequest as ContextTab);
       clearTabSwitchRequest();
     }
-  }, [tabSwitchRequest, clearTabSwitchRequest]);
+  }, [tabSwitchRequest, clearTabSwitchRequest, handleAutoSwitch]);
 
   const [createError, setCreateError] = useState<string | null>(null);
   useEffect(() => {
@@ -76,12 +99,6 @@ export function WorkspaceView() {
       cancelled = true;
     };
   }, [ipc, activeProject?.path, activeSession?.workspace_path]);
-
-  useEffect(() => {
-    if (!showGitHubTab && activeTab === "github") {
-      setActiveTab("changes");
-    }
-  }, [activeTab, showGitHubTab]);
 
   const handleNewSession = useCallback(async (providerOverride?: Provider, issueNumber?: number) => {
     if (!activeProjectId) return;
@@ -114,13 +131,13 @@ export function WorkspaceView() {
           right={
             <ContextPanel
               activeTab={activeTab ?? "changes"}
-              onClose={() => setActiveTab(null)}
+              onClose={() => setSelectedTab(null)}
               onAutoSwitch={handleAutoSwitch}
             />
           }
           rightCollapsed={activeTab === null}
         />
-        <ToolStrip activeTab={activeTab} onSelect={handleToolSelect} showGitHubTab={showGitHubTab} />
+        <ToolStrip activeTab={activeTab} onSelect={handleToolSelect} visibleTabs={visibleTabs} />
       </div>
     </div>
   );

@@ -3,6 +3,7 @@ import { X, ChevronLeft } from "lucide-react";
 import { Streamdown } from "streamdown";
 import { useStreamdownPlugins } from "@/components/ai-elements/streamdown-plugins";
 import { useIpc } from "@/lib/ipc";
+import type { ContextTab } from "@/lib/contextTabs";
 import {
   FileTree,
   FileTreeFolder,
@@ -229,8 +230,6 @@ function MemoryFileViewer({ filePath }: { filePath: string }) {
 }
 
 // ── ContextPanel ──────────────────────────────────────────────────────────────
-
-export type ContextTab = "files" | "terminal" | "skills" | "traces" | "changes" | "mcp" | "memory" | "github" | "spending" | "canvas";
 
 /**
  * Right panel content — renders whichever tool is active (files or terminal).

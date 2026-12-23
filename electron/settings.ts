@@ -37,6 +37,12 @@ export interface SettingsMap {
    * (third-party "Community" entries). Anything else = bundled catalog only.
    */
   AICHEMIST_MCP_REGISTRY_ENABLED: string;
+  /**
+   * Comma-separated right-panel tabs the user has hidden (ids from CONTEXT_TABS
+   * in src/lib/contextTabs.ts). Stores the hidden set, not the visible one, so
+   * newly added tabs show up by default. Empty string means none hidden.
+   */
+  AICHEMIST_HIDDEN_TABS: string;
 }
 
 const KNOWN_KEYS = new Set<string>([
@@ -48,6 +54,7 @@ const KNOWN_KEYS = new Set<string>([
   "AICHEMIST_DISABLED_PROVIDERS",
   "AICHEMIST_MAX_TOOL_ROUNDS",
   "AICHEMIST_MCP_REGISTRY_ENABLED",
+  "AICHEMIST_HIDDEN_TABS",
 ]);
 
 /** Default tool-round cap for self-driven providers when unset / invalid. */
@@ -116,6 +123,7 @@ export function readSettings(): SettingsMap {
     AICHEMIST_DISABLED_PROVIDERS:    env["AICHEMIST_DISABLED_PROVIDERS"] ?? "",
     AICHEMIST_MAX_TOOL_ROUNDS:       env["AICHEMIST_MAX_TOOL_ROUNDS"] ?? "",
     AICHEMIST_MCP_REGISTRY_ENABLED:  env["AICHEMIST_MCP_REGISTRY_ENABLED"] ?? "",
+    AICHEMIST_HIDDEN_TABS:           env["AICHEMIST_HIDDEN_TABS"] ?? "",
   };
 }
 

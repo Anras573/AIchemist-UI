@@ -75,6 +75,15 @@ This is an **Electron** desktop application with a React + TypeScript renderer a
 1. `TitleBar` — full-width macOS-style title bar (38px, draggable via `WebkitAppRegion: drag`, `data-drag-region="true"`). Left/right 70px spacers keep the centred app name clear of the native traffic-light buttons (`titleBarStyle: "hiddenInset"`).
 2. A horizontal `flex-row` below containing `ProjectSidebar` + `main` area.
 
+### Right-panel tabs
+
+`CONTEXT_TABS` in `src/lib/contextTabs.ts` is the canonical tab list (id, icon, label, order); `ToolStrip` and the toggles in **Settings → Appearance → Panel tabs** (`PanelTabsSection`) both iterate it. A new tab needs an entry there plus its panel and header label in `ContextPanel`.
+
+- Hidden tabs are app-wide, stored as a comma-separated list in the `AICHEMIST_HIDDEN_TABS` setting (hidden rather than visible, so new tabs default to on). `useHiddenTabsStore` holds the live value; its localStorage copy is only a cache to avoid a flash at startup.
+- `WorkspaceView` computes the visible tabs (hidden setting + GitHub's has-remote check). If the open tab becomes unavailable it falls back to the first visible one, or closes the panel when none are left.
+- **Agent-driven switches never reveal a hidden tab:** both `requestTabSwitch()` and `ContextPanel`'s `onAutoSwitch` go through `WorkspaceView`'s `handleAutoSwitch`, which drops the request. Route any new auto-switch through the same path.
+- Hiding is display-only: it doesn't disable the underlying feature.
+
 ### Interactive terminal
 
 `src/components/session/InteractiveTerminal.tsx` renders a real interactive shell using **xterm.js** (`@xterm/xterm` + `@xterm/addon-fit`) in the renderer and **node-pty** in the main process.

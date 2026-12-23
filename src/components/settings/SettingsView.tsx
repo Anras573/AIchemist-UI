@@ -20,6 +20,7 @@ import { SkillsSection } from "@/components/settings/sections/SkillsSection";
 import { AgentsSection } from "@/components/settings/sections/AgentsSection";
 import { CanvasesSection } from "@/components/settings/sections/CanvasesSection";
 import { SpendingSection } from "@/components/settings/sections/SpendingSection";
+import { PanelTabsSection } from "@/components/settings/sections/PanelTabsSection";
 import { UpdatesSection } from "@/components/settings/sections/UpdatesSection";
 import { useActiveSessionProvider } from "@/lib/hooks/useActiveSessionProvider";
 import { isProvider } from "@/lib/providers";
@@ -71,7 +72,7 @@ const SECTION_KEYWORDS: Record<string, string[]> = {
     "budget", "spend", "spending", "cost", "credits", "remaining balance", "burn rate",
     "period", "monthly", "weekly", "daily", "usd",
   ],
-  appearance: ["theme", "light", "dark", "system", "color", "look"],
+  appearance: ["theme", "light", "dark", "system", "color", "look", "panel tabs", "tabs", "hide", "show"],
   advanced: [
     "default provider", "approval mode", "max tool rounds", "tool rounds",
     "defaults", "tool loop", "cap", "update", "updates", "version", "release",
@@ -533,6 +534,7 @@ export function SettingsView({ onClose }: SettingsViewProps) {
                 </fieldset>
               </SettingsSection>
             )}
+            {activeSection === "appearance" && <PanelTabsSection />}
           </div>
         )}
 
