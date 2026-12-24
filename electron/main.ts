@@ -307,7 +307,7 @@ app.whenReady().then(() => {
     win.webContents.once("did-finish-load", async () => {
       if ((await hasClaudeLogin()) || win.isDestroyed()) return;
       win.webContents.send(CH.CONFIG_WARNING, {
-        message: `No credentials configured. Run \`claude auth login\` in a terminal, or add ANTHROPIC_API_KEY or GITHUB_TOKEN to ~/.aichemist/.env to use the agent.`,
+        message: `No credentials configured. Add ANTHROPIC_API_KEY or GITHUB_TOKEN to ~/.aichemist/.env to use the agent.`,
         missing: missingKeys,
       });
     });

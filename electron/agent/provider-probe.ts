@@ -126,7 +126,7 @@ export async function probeAnthropic(opts?: { force?: boolean }): Promise<Provid
       ? { ok: true }
       : {
           ok: false,
-          reason: "No Anthropic credential — run `claude auth login` in a terminal, or set ANTHROPIC_API_KEY in Settings → Providers",
+          reason: "No Anthropic credential — set ANTHROPIC_API_KEY in Settings → Providers",
         };
     cacheSet("anthropic", result);
     return result;
