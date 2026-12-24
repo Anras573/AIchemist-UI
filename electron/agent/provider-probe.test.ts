@@ -8,6 +8,7 @@ import {
   _setFetch,
   _setCopilotListModels,
   _setOllamaListModels,
+  _setClaudeLoginCheck,
   _resetProviderProbeCache,
 } from "./provider-probe";
 
@@ -25,23 +26,25 @@ describe("provider-probe", () => {
     _setFetch(null);
     _setCopilotListModels(null);
     _setOllamaListModels(null);
+    _setClaudeLoginCheck(null);
   });
 
   // ── Anthropic ──────────────────────────────────────────────────────────────
 
   describe("probeAnthropic", () => {
-    it("reports missing credential when no env var and no OAuth file", async () => {
-      // Make oauth detection return false by pointing HOME at a temp dir.
-      const origHome = process.env.HOME;
-      process.env.HOME = "/tmp/__nonexistent_home_for_probe_test__";
-      try {
-        const result = await probeAnthropic({ force: true });
-        expect(result.ok).toBe(false);
-        expect(result.reason).toMatch(/No Anthropic credential/);
-      } finally {
-        if (origHome !== undefined) process.env.HOME = origHome;
-        else delete process.env.HOME;
-      }
+    it("reports missing credential when there is no env var and no CLI login", async () => {
+      _setClaudeLoginCheck(async () => false);
+      const result = await probeAnthropic({ force: true });
+      expect(result.ok).toBe(false);
+      expect(result.reason).toMatch(/No Anthropic credential/);
+    });
+
+    it("returns ok for a CLI login without calling the API", async () => {
+      const fetchSpy = vi.fn();
+      _setFetch(fetchSpy as unknown as typeof fetch);
+      _setClaudeLoginCheck(async () => true);
+      expect((await probeAnthropic({ force: true })).ok).toBe(true);
+      expect(fetchSpy).not.toHaveBeenCalled();
     });
 
     it("returns ok when /v1/messages responds 200", async () => {

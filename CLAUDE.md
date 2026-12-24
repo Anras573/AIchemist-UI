@@ -493,14 +493,14 @@ The right-side context panels (Skills, MCP, Memory) filter their content to the 
 
 | Provider | Probe |
 |---|---|
-| **anthropic** | `POST ${ANTHROPIC_BASE_URL ?? "https://api.anthropic.com"}/v1/messages` with `max_tokens: 1` and `anthropic-version: 2023-06-01`, 5 s timeout. This is the endpoint the SDK actually uses, so the probe also works behind enterprise proxies that only forward `/v1/messages`. Auth: tries `x-api-key` (`ANTHROPIC_API_KEY`) first; on 401 falls back to `Authorization: Bearer ${ANTHROPIC_AUTH_TOKEN}` if set. If no env vars are set but `~/.claude/.credentials.json` exists (Pro/Max OAuth login), reports ok. Status mapping: `400/406/429` = ok (auth processed); `401/403` = "invalid key"; `404` = "check ANTHROPIC_BASE_URL"; `5xx` = HTTP status; network error = error message. |
+| **anthropic** | `POST ${ANTHROPIC_BASE_URL ?? "https://api.anthropic.com"}/v1/messages` with `max_tokens: 1` and `anthropic-version: 2023-06-01`, 5 s timeout. This is the endpoint the SDK actually uses, so the probe also works behind enterprise proxies that only forward `/v1/messages`. Auth: tries `x-api-key` (`ANTHROPIC_API_KEY`) first; on 401 falls back to `Authorization: Bearer ${ANTHROPIC_AUTH_TOKEN}` if set. If neither env var is set, reports ok when the user is signed in through the Claude CLI: `hasClaudeLogin()` (`electron/claude-login.ts`) asks `claude auth status --json` (the login is in the Keychain on macOS), falling back to `CLAUDE_CODE_OAUTH_TOKEN` / `<CLAUDE_CONFIG_DIR>/.credentials.json`. The app never signs in or touches tokens itself. In that mode `getClaudeModels()` lists models via the SDK's `supportedModels()`, since the REST endpoint needs a key. Status mapping: `400/406/429` = ok (auth processed); `401/403` = "invalid key"; `404` = "check ANTHROPIC_BASE_URL"; `5xx` = HTTP status; network error = error message. |
 | **copilot** | `GITHUB_TOKEN` set → wraps `copilotProvider.listModels()` with a 5 s timeout. Empty array or throw = not ok. |
 | **ollama** | Wraps `ollamaProvider.listModels()` with a 5 s timeout. Empty array or throw = not ok. |
 | **openai-compatible** | Provider-owned `probe()` on `openaiCompatProvider` (not in `provider-probe.ts`): no endpoints configured = not ok with guidance; otherwise `GET /models` across endpoints, ok when ≥1 model is reachable. Own 30 s cache, reset on endpoint CRUD. |
 
 **Caching** mirrors `mcp-probe.ts`: 30 s in-memory, keyed by provider id. `force: true` bypasses. The hook re-probes on Electron `BrowserWindow.focus`; the cache absorbs spurious focus events. Providers can instead implement `AgentProvider.probe()` (takes precedence; caching is then the provider's responsibility).
 
-**Test seams:** `_setFetch`, `_setCopilotListModels`, `_setOllamaListModels`, `_resetProviderProbeCache`. Tests in `electron/agent/provider-probe.test.ts`.
+**Test seams:** `_setFetch`, `_setCopilotListModels`, `_setOllamaListModels`, `_setClaudeLoginCheck`, `_resetProviderProbeCache`. Tests in `electron/agent/provider-probe.test.ts`.
 
 **IPC:** `PROBE_PROVIDERS` channel, handler in `electron/ipc/settings-handlers.ts`, exposed as `ipc.probeProviders({ projectId?, force? })`. Renderer hook `useProviderProbes(projectId?)` fetches on mount + on window focus and exposes `{ probes, checking, refresh }`.
 

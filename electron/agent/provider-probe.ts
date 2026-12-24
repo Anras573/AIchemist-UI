@@ -11,14 +11,12 @@
  *   - Loaders for fetch / SDK are injectable test seams
  */
 
-import * as fs from "fs";
-import * as os from "os";
-import * as path from "path";
 import { copilotProvider } from "./copilot";
 import { ollamaProvider } from "./ollama";
 import { getProviderNames, getProviderOrNull } from "./runner";
 import type { ProjectConfig, Provider } from "../../src/types/index";
 import { getApiKey } from "../config";
+import { hasClaudeLogin } from "../claude-login";
 
 export interface ProviderProbeResult {
   /** True when the provider responded successfully within the timeout. */
@@ -69,6 +67,12 @@ export function _setOllamaListModels(
   ollamaListModels = fn ?? (async () => (await ollamaProvider.listModels?.()) ?? []);
 }
 
+/** Override the Claude CLI login check (defaults to hasClaudeLogin). */
+let claudeLoginCheck: () => Promise<boolean> = hasClaudeLogin;
+export function _setClaudeLoginCheck(fn: (() => Promise<boolean>) | null): void {
+  claudeLoginCheck = fn ?? hasClaudeLogin;
+}
+
 export function _resetProviderProbeCache(): void {
   cache.clear();
 }
@@ -109,27 +113,21 @@ export async function probeAnthropic(opts?: { force?: boolean }): Promise<Provid
   // Resolution order mirrors what the Claude SDK does:
   //   1. ANTHROPIC_API_KEY  → sent as `x-api-key`
   //   2. ANTHROPIC_AUTH_TOKEN → sent as `Authorization: Bearer …` (OAuth-style)
-  //   3. Stored OAuth credential at `~/.claude/.credentials.json` (set up via `claude login`)
+  //   3. The Claude CLI's own login (set up via `claude auth login`)
   // If none of those is present, the SDK has nothing to authenticate with.
   const apiKey = process.env.ANTHROPIC_API_KEY?.trim() || null;
   const authToken = process.env.ANTHROPIC_AUTH_TOKEN?.trim() || null;
-  const hasStoredOauth = oauthCredentialExists();
 
-  if (!apiKey && !authToken && !hasStoredOauth) {
-    const result: ProviderProbeResult = {
-      ok: false,
-      reason: "No Anthropic credential — set ANTHROPIC_API_KEY/ANTHROPIC_AUTH_TOKEN in ~/.aichemist/.env or run `claude login`",
-    };
-    cacheSet("anthropic", result);
-    return result;
-  }
-
-  // OAuth credentials are stored as opaque blobs the SDK refreshes on its own.
-  // We can't validate them with a simple HTTP probe, so just trust their
-  // presence — the worst case is a stale token surfaces at first turn instead
-  // of in the new-session UI.
-  if (!apiKey && !authToken && hasStoredOauth) {
-    const result: ProviderProbeResult = { ok: true };
+  // A CLI login can't be validated with a simple HTTP probe (the CLI owns and
+  // refreshes the token), so trust what it reports — the worst case is an
+  // expired login surfacing at the first turn instead of in the new-session UI.
+  if (!apiKey && !authToken) {
+    const result: ProviderProbeResult = (await claudeLoginCheck())
+      ? { ok: true }
+      : {
+          ok: false,
+          reason: "No Anthropic credential — run `claude auth login` in a terminal, or set ANTHROPIC_API_KEY in Settings → Providers",
+        };
     cacheSet("anthropic", result);
     return result;
   }
@@ -207,23 +205,6 @@ export async function probeAnthropic(opts?: { force?: boolean }): Promise<Provid
   const finalResult = lastResult ?? { ok: false, reason: "Anthropic probe failed" };
   cacheSet("anthropic", finalResult);
   return finalResult;
-}
-
-/**
- * Returns true when a Claude Code OAuth credential file is present on disk.
- * Used to recognise users who logged in via `claude login` (Pro/Max plans)
- * and so don't have an env-based API key. Defensively returns false on any
- * filesystem error.
- */
-function oauthCredentialExists(): boolean {
-  try {
-    // Respect explicit HOME/USERPROFILE env vars in tests — fall back to os.homedir().
-    const home = process.env.HOME ?? process.env.USERPROFILE ?? os.homedir();
-    const credFile = path.join(home, ".claude", ".credentials.json");
-    return fs.existsSync(credFile);
-  } catch {
-    return false;
-  }
 }
 
 export async function probeCopilot(opts?: { force?: boolean }): Promise<ProviderProbeResult> {

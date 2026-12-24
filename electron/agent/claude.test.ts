@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 
 const { queryMock, canvasServersMock, canvasAddendumMock, managedMock } = vi.hoisted(() => ({
   queryMock: vi.fn(),
@@ -29,7 +29,7 @@ vi.mock("./provider-session-store", () => ({
   providerSessionStore: { get: vi.fn(() => ({})), set: vi.fn(), reset: vi.fn() },
 }));
 
-import { buildFileChange, reportedClaudeTurnCost, runClaudeAgentTurn } from "./claude";
+import { buildFileChange, getClaudeModels, reportedClaudeTurnCost, runClaudeAgentTurn } from "./claude";
 import { providerSessionStore } from "./provider-session-store";
 import { clearLastUsage, getLastReportedUsage } from "./turn-emitter";
 
@@ -253,5 +253,61 @@ describe("runClaudeAgentTurn reported cost", () => {
 
     expect(getLastReportedUsage("s1").cost_usd).toBeUndefined();
     expect(providerSessionStore.set).toHaveBeenCalledWith({}, "s1", "claude", { sdkSessionId: "sdk-1", costTotalUSD: 0.7 });
+  });
+});
+
+// ─── getClaudeModels (CLI login, no API key) ────────────────────────────────
+
+describe("getClaudeModels without an API key", () => {
+  beforeEach(() => {
+    vi.stubEnv("ANTHROPIC_API_KEY", "");
+    vi.stubEnv("ANTHROPIC_AUTH_TOKEN", "");
+    queryMock.mockReset();
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.unstubAllEnvs();
+  });
+
+  it("lists concrete model ids from the CLI and shuts it down", async () => {
+    queryMock.mockReturnValue({
+      supportedModels: async () => [
+        { value: "default", resolvedModel: "claude-opus-9", displayName: "Default (recommended)" },
+        { value: "opus", resolvedModel: "claude-opus-9", displayName: "Opus 9" },
+        { value: "claude-opus-9", displayName: "Opus 9 again" },
+        { value: "claude-sonnet-8", displayName: "Claude Sonnet 8" },
+      ],
+    });
+
+    expect(await getClaudeModels()).toEqual([
+      { id: "claude-opus-9", name: "Claude Opus 9" },
+      { id: "claude-sonnet-8", name: "Claude Sonnet 8" },
+    ]);
+
+    const { prompt, options } = queryMock.mock.calls[0]![0];
+    expect(options.abortController.signal.aborted).toBe(true);
+    // The prompt stream ends without ever having sent a message.
+    expect(await prompt.next()).toEqual({ value: undefined, done: true });
+  });
+
+  it("returns an empty list when the CLI fails", async () => {
+    const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+    queryMock.mockReturnValue({
+      supportedModels: async () => {
+        throw new Error("not signed in");
+      },
+    });
+    expect(await getClaudeModels()).toEqual([]);
+    errorSpy.mockRestore();
+  });
+
+  it("gives up when the CLI hangs", async () => {
+    vi.useFakeTimers();
+    const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+    queryMock.mockReturnValue({ supportedModels: () => new Promise(() => {}) });
+    const models = getClaudeModels();
+    await vi.advanceTimersByTimeAsync(15_000);
+    expect(await models).toEqual([]);
+    errorSpy.mockRestore();
   });
 });
