@@ -7,7 +7,7 @@ This guide takes you from a fresh checkout to your first AI-assisted session.
 - **[Bun](https://bun.sh)** — the project's package manager and script runner.
 - **Node.js toolchain** — Electron and its native modules build against Node.
 - At least one AI provider you can use (see [Providers](providers.md)):
-  - an Anthropic API key or a Claude Pro/Max login,
+  - an Anthropic API key,
   - a GitHub token with Copilot access,
   - an OpenAI API key (for Codex),
   - a locally running [Ollama](https://ollama.com) with at least one model pulled, or
@@ -50,7 +50,6 @@ OPENAI_API_KEY=sk-...
 
 Notes:
 
-- **Claude Pro/Max users:** if you're logged in via the Claude CLI (`~/.claude/.credentials.json` exists), no Anthropic key is needed.
 - **Ollama** needs no key — just have the Ollama daemon running.
 - **OpenAI-compatible endpoints** are configured in the app under **Settings → Providers**, not in `.env`.
 

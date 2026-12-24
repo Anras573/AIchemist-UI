@@ -672,11 +672,68 @@ export function reportedClaudeTurnCost(params: {
 
 // ── AgentProvider implementation ──────────────────────────────────────────────
 
-/** Fetch available Claude models from the Anthropic API. */
+const CLI_MODELS_TIMEOUT_MS = 15_000;
+
+/**
+ * List models through the Claude CLI, for users signed in there without an API
+ * key (the REST models endpoint needs one). The prompt stream never yields, so
+ * this starts the CLI but sends no message.
+ */
+async function getClaudeModelsFromCli(): Promise<Array<{ id: string; name: string }>> {
+  const { query } = await import("@anthropic-ai/claude-agent-sdk");
+  const claudePath = resolveClaudePath();
+  const abortController = new AbortController();
+  const aborted = new Promise<void>((resolve) =>
+    abortController.signal.addEventListener("abort", () => resolve(), { once: true })
+  );
+  const timer = setTimeout(() => abortController.abort(), CLI_MODELS_TIMEOUT_MS);
+  try {
+    const q = query({
+      prompt: (async function* (): AsyncGenerator<never, void> {
+        await aborted;
+      })(),
+      options: {
+        abortController,
+        settingSources: [],
+        ...(claudePath ? { pathToClaudeCodeExecutable: claudePath } : {}),
+      },
+    });
+    const models = await Promise.race([
+      q.supportedModels(),
+      aborted.then(() => {
+        throw new Error("Timed out listing models from the Claude CLI");
+      }),
+    ]);
+    // Aliases ("default", "opus") resolve to concrete ids; use those so a
+    // session keeps its model and the name-based overrides still match. Skip
+    // "default" itself — it duplicates another row under a vaguer name.
+    const byId = new Map<string, string>();
+    for (const m of models) {
+      if (m.value === "default") continue;
+      const id = m.resolvedModel ?? m.value;
+      if (!byId.has(id)) byId.set(id, `Claude ${m.displayName.replace(/^Claude /, "")}`);
+    }
+    return [...byId].map(([id, name]) => ({ id, name }));
+  } finally {
+    clearTimeout(timer);
+    abortController.abort(); // ends the prompt stream and the CLI process
+  }
+}
+
+/** Fetch available Claude models: from the Anthropic API with a key, else via the CLI login. */
 export async function getClaudeModels(): Promise<Array<{ id: string; name: string }>> {
   const config = getAnthropicConfig();
+  if (!config.api_key) {
+    try {
+      return await getClaudeModelsFromCli();
+    } catch (error) {
+      console.error("Failed to list Claude models via the CLI:", error);
+      return [];
+    }
+  }
+
   const client = new Anthropic({
-    apiKey: config.api_key || undefined,
+    apiKey: config.api_key,
     baseURL: config.base_url || undefined,
   });
 

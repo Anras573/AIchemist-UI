@@ -4,7 +4,7 @@ AIchemist UI supports five AI providers. Every session is locked to one provider
 
 | Provider | What it is | Needs |
 |---|---|---|
-| **Anthropic** | Claude models via the Claude Agent SDK | `ANTHROPIC_API_KEY` or a Claude Pro/Max login |
+| **Anthropic** | Claude models via the Claude Agent SDK | `ANTHROPIC_API_KEY` |
 | **GitHub Copilot** | Copilot's agent models | `GITHUB_TOKEN` with Copilot access |
 | **Codex** | OpenAI's Codex coding agent (runs the Codex CLI) | `OPENAI_API_KEY` |
 | **Ollama** | Fully local models | A running Ollama daemon with ≥1 model pulled |
@@ -18,7 +18,6 @@ Add to `~/.aichemist/.env`:
 ANTHROPIC_API_KEY=sk-ant-...
 ```
 
-- If you're a **Claude Pro/Max subscriber** logged in via the Claude CLI, the app picks up your existing login (`~/.claude/.credentials.json`) — no API key required.
 - `ANTHROPIC_AUTH_TOKEN` works as a fallback token, and `ANTHROPIC_BASE_URL` points the app at a proxy or gateway.
 - Behind an enterprise gateway you can also remap model names with `ANTHROPIC_DEFAULT_SONNET_MODEL`, `ANTHROPIC_DEFAULT_HAIKU_MODEL`, and `ANTHROPIC_DEFAULT_OPUS_MODEL` (matched by substring against the selected model id).
 

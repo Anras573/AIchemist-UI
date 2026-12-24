@@ -2,6 +2,7 @@ import { app, BrowserWindow } from "electron";
 import * as path from "path";
 import * as CH from "./ipc-channels";
 import { loadEnv, checkApiKeys } from "./config";
+import { hasClaudeLogin } from "./claude-login";
 import { openDb } from "./db";
 import { recoverStaleSessionStatuses } from "./sessions";
 import { backfillUsageLedger } from "./usage-backfill";
@@ -301,10 +302,12 @@ app.whenReady().then(() => {
   // the user won't be able to run any agent turns.
   const missingKeys = checkApiKeys();
   if (missingKeys.length === 2) {
-    // Both Anthropic and Copilot keys are absent — emit warning once window loads
-    win.webContents.once("did-finish-load", () => {
+    // Both keys are absent — warn once the window loads, unless the user is
+    // signed in through the Claude CLI, which needs no key.
+    win.webContents.once("did-finish-load", async () => {
+      if ((await hasClaudeLogin()) || win.isDestroyed()) return;
       win.webContents.send(CH.CONFIG_WARNING, {
-        message: `No API keys configured. Add ANTHROPIC_API_KEY or GITHUB_TOKEN to ~/.aichemist/.env to use the agent.`,
+        message: `No credentials configured. Add ANTHROPIC_API_KEY or GITHUB_TOKEN to ~/.aichemist/.env to use the agent.`,
         missing: missingKeys,
       });
     });

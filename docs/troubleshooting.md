@@ -4,7 +4,7 @@
 
 Hover it — the tooltip states the reason. Common causes:
 
-- **Anthropic: "invalid key"** — check `ANTHROPIC_API_KEY` in `~/.aichemist/.env` (or log in with the Claude CLI if you use Pro/Max). A 404-style message usually means a wrong `ANTHROPIC_BASE_URL`.
+- **Anthropic: "invalid key"** — check `ANTHROPIC_API_KEY` in `~/.aichemist/.env`. A 404-style message usually means a wrong `ANTHROPIC_BASE_URL`.
 - **Copilot** — `GITHUB_TOKEN` missing, expired, or the account has no Copilot access.
 - **Ollama** — the daemon isn't running, or (if the message says so) no models are installed: `ollama pull <model>`.
 - **OpenAI-compatible** — no endpoints configured yet (add one in **Settings → Providers**), or none of the configured endpoints answered `/models`.
